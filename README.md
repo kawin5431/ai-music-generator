@@ -251,6 +251,34 @@ curl -X POST http://127.0.0.1:8000/api/downloads/ \
 
 ---
 
+## Screenshots
+
+### CREATE — Add User
+![Add User](picture/add_user.png)
+
+### CREATE — Add Library
+![Add Library](picture/add_library.png)
+
+### CREATE — Add Song (Part 1)
+![Add Song 1](picture/add_song1.png)
+
+### CREATE — Add Song (Part 2)
+![Add Song 2](picture/add_song2.png)
+
+### READ — Song List
+![Read Song](picture/read_song.png)
+
+### READ — Song added successfully
+![Song List](picture/song_list.png)
+
+### UPDATE — Edit Song title to "Birthday Song1"
+![Update Song](picture/update_song.png)
+
+### DELETE — Confirm delete "Birthday Song1 by Kawin"
+![Delete Song](picture/delete_song.png)
+
+---
+
 ## Project Structure
 
 ```
