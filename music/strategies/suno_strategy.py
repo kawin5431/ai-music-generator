@@ -5,7 +5,7 @@ import requests
 from django.conf import settings
 
 from music.models import Song, GenerationRequest, GenStatus
-from .base import SongGeneratorStrategy
+from .song_generator_strategy import SongGeneratorStrategy
 from .exceptions import SunoOfflineError, SunoInsufficientCreditsError
 
 
