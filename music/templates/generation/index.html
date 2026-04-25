@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+
+{% block title %}Generate — AI Music Generator{% endblock %}
+
+{% block content %}
+<section class="max-w-3xl mx-auto px-6 pt-12 pb-16" x-data="songGen()">
+
+  <div class="text-center mb-10">
+    <h1 class="text-4xl font-black">Generate a new song</h1>
+    <p class="text-gray-400 mt-2">Describe what you want and let AI do the rest.</p>
+  </div>
+
+  <!-- IDLE / FORM ----------------------------------------------------- -->
+  <form x-show="state === 'idle'" @submit.prevent="generate()" class="card rounded-2xl p-8 space-y-5">
+    <div>
+      <label class="block text-sm font-semibold text-gray-300 mb-2">Title</label>
+      <input type="text" x-model="form.title" placeholder="My amazing song" class="w-full px-4 py-3 rounded-lg">
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-5">
+      <div>
+        <label class="block text-sm font-semibold text-gray-300 mb-2">Occasion</label>
+        <select x-model="form.occasion" class="w-full px-4 py-3 rounded-lg">
+          <option value="Birthday">Birthday</option>
+          <option value="Wedding">Wedding</option>
+          <option value="Graduation">Graduation</option>
+          <option value="Party">Party</option>
+          <option value="Relaxation">Relaxation</option>
+          <option value="Workout">Workout</option>
+          <option value="Study">Study</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-300 mb-2">Mood</label>
+        <select x-model="form.mood" class="w-full px-4 py-3 rounded-lg">
+          <option value="Happy">Happy</option>
+          <option value="Sad">Sad</option>
+          <option value="Romantic">Romantic</option>
+          <option value="Energetic">Energetic</option>
+          <option value="Calm">Calm</option>
+          <option value="Dark">Dark</option>
+          <option value="Epic">Epic</option>
+          <option value="Chill">Chill</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-5">
+      <div>
+        <label class="block text-sm font-semibold text-gray-300 mb-2">Voice style</label>
+        <select x-model="form.voice_style" class="w-full px-4 py-3 rounded-lg">
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Choir">Choir</option>
+          <option value="Instrumental">Instrumental</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-300 mb-2">
+          Duration
+          <span class="text-gray-500 text-xs font-normal">(playback locked within &plusmn;5&nbsp;s)</span>
+        </label>
+        <select x-model.number="form.duration" class="w-full px-4 py-3 rounded-lg">
+          <option :value="30">30 seconds</option>
+          <option :value="60">1 minute</option>
+          <option :value="90">1 minute 30 seconds</option>
+          <option :value="120">2 minutes</option>
+          <option :value="180">3 minutes</option>
+          <option :value="240">4 minutes</option>
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-sm font-semibold text-gray-300 mb-2">Song description <span class="text-red-400">*</span></label>
+      <textarea x-model="form.description" rows="4" required
+                placeholder="A warm, upbeat birthday tune with piano and soft drums…"
+                class="w-full px-4 py-3 rounded-lg"></textarea>
+    </div>
+
+    <div>
+      <label class="block text-sm font-semibold text-gray-300 mb-2">Visibility</label>
+      <div class="flex gap-3">
+        <button type="button" @click="form.is_public = true"
+                :class="form.is_public ? 'btn-primary' : 'btn-ghost'"
+                class="px-4 py-2 rounded-lg text-sm font-semibold">Public</button>
+        <button type="button" @click="form.is_public = false"
+                :class="!form.is_public ? 'btn-primary' : 'btn-ghost'"
+                class="px-4 py-2 rounded-lg text-sm font-semibold">Private</button>
+      </div>
+    </div>
+
+    <div class="pt-2">
+      <button type="submit" class="btn-primary w-full px-6 py-3.5 rounded-xl text-white font-bold">
+        Generate Song
+      </button>
+    </div>
+  </form>
+
+  <!-- GENERATING ------------------------------------------------------- -->
+  <div x-show="state === 'generating'" x-cloak class="card rounded-2xl p-12 text-center">
+    <div class="flex items-end justify-center gap-1.5 h-24 mb-8">
+      <div class="eq-bar w-3 bg-gradient-to-t from-violet-700 to-violet-400 rounded-full h-full"></div>
+      <div class="eq-bar w-3 bg-gradient-to-t from-violet-700 to-violet-400 rounded-full h-full"></div>
+      <div class="eq-bar w-3 bg-gradient-to-t from-violet-700 to-violet-400 rounded-full h-full"></div>
+      <div class="eq-bar w-3 bg-gradient-to-t from-violet-700 to-violet-400 rounded-full h-full"></div>
+      <div class="eq-bar w-3 bg-gradient-to-t from-violet-700 to-violet-400 rounded-full h-full"></div>
+      <div class="eq-bar w-3 bg-gradient-to-t from-violet-700 to-violet-400 rounded-full h-full"></div>
+    </div>
+    <h2 class="text-2xl font-bold" x-text="statusMsg || 'Generating your song…'"></h2>
+    <p class="text-gray-500 text-sm mt-2">This usually takes under a minute for Suno mode.</p>
+  </div>
+
+  <!-- SUCCESS ---------------------------------------------------------- -->
+  <div x-show="state === 'success'" x-cloak class="card rounded-2xl p-10 text-center">
+    <div class="w-16 h-16 rounded-full btn-primary flex items-center justify-center mx-auto mb-5">
+      <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"/></svg>
+    </div>
+    <h2 class="text-2xl font-bold" x-text="song?.title"></h2>
+    <p class="text-gray-400 mt-1" x-text="'Duration: ' + formatTime(song?.duration_sec)"></p>
+
+    <div class="flex justify-center gap-3 mt-8">
+      <button @click="listen" class="btn-primary px-6 py-3 rounded-xl font-bold">Listen Now</button>
+      <button @click="reset" class="btn-ghost px-6 py-3 rounded-xl font-semibold">Generate Another</button>
+    </div>
+  </div>
+
+  <!-- FAILED ----------------------------------------------------------- -->
+  <div x-show="state === 'failed'" x-cloak class="card rounded-2xl p-10 text-center">
+    <div class="w-16 h-16 rounded-full bg-red-600/20 border border-red-600/40 flex items-center justify-center mx-auto mb-5">
+      <svg class="w-8 h-8 text-red-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+    </div>
+    <h2 class="text-xl font-bold">Song generation failed</h2>
+    <p class="text-gray-400 mt-2" x-text="errorMsg || 'Something went wrong.'"></p>
+    <button @click="reset" class="btn-primary mt-8 px-6 py-3 rounded-xl font-bold">Try Again</button>
+  </div>
+
+  <!-- FALLBACK MODAL --------------------------------------------------- -->
+  <div x-show="showFallbackModal" x-cloak class="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+    <div class="card rounded-2xl max-w-md w-full p-8 bg-[#13111c] border border-violet-500/30">
+      <h3 class="text-xl font-bold mb-2" x-text="fallbackTitle"></h3>
+      <p class="text-gray-400 text-sm" x-text="fallbackBody"></p>
+      <div class="flex gap-3 mt-6">
+        <button @click="generate(true)" class="btn-primary flex-1 px-4 py-2.5 rounded-lg font-semibold">
+          Generate with Mock (Free)
+        </button>
+        <button @click="showFallbackModal = false; state = 'idle'"
+                class="btn-ghost px-4 py-2.5 rounded-lg font-semibold">Cancel</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  function songGen() {
+    return {
+      state: 'idle',
+      statusMsg: '',
+      errorMsg: '',
+      pollHandle: null,
+      song: null,
+      showFallbackModal: false,
+      fallbackTitle: '',
+      fallbackBody: '',
+      form: {
+        title: '',
+        occasion: 'Birthday',
+        mood: 'Happy',
+        voice_style: 'Instrumental',
+        duration: 60,
+        description: '',
+        is_public: true,
+      },
+
+      async generate(forceMock = false) {
+        this.showFallbackModal = false;
+        this.state = 'generating';
+        this.statusMsg = 'Starting generation…';
+        this.errorMsg = '';
+        this.song = null;
+
+        const fd = new FormData();
+        fd.append('title', this.form.title);
+        fd.append('occasion', this.form.occasion);
+        fd.append('mood', this.form.mood);
+        fd.append('voice_style', this.form.voice_style);
+        fd.append('duration', String(this.form.duration || 60));
+        fd.append('description', this.form.description);
+        fd.append('is_public', this.form.is_public ? 'true' : 'false');
+        if (forceMock) fd.append('force_mock', 'true');
+
+        let res, data;
+        try {
+          res = await fetch('/generation/create/', {
+            method: 'POST',
+            headers: {'X-CSRFToken': getCsrf()},
+            body: fd,
+          });
+          data = await res.json();
+        } catch (err) {
+          this.state = 'failed';
+          this.errorMsg = 'Network error: ' + err;
+          return;
+        }
+
+        if (data.status === 'suno_offline') {
+          this.fallbackTitle = 'Suno API is offline';
+          this.fallbackBody = data.message || 'The Suno API is currently unreachable. You can still generate a song using Mock mode.';
+          this.showFallbackModal = true;
+          return;
+        }
+        if (data.status === 'suno_no_credits') {
+          this.fallbackTitle = 'Suno credits exhausted';
+          this.fallbackBody = data.message || 'Your Suno API has no more credits. You can still use Mock mode for a free placeholder song.';
+          this.showFallbackModal = true;
+          return;
+        }
+        if (data.status === 'suno_error') {
+          this.fallbackTitle = 'Suno returned an error';
+          this.fallbackBody = data.message || 'Something went wrong talking to the Suno API. You can retry with Mock mode.';
+          this.showFallbackModal = true;
+          return;
+        }
+
+        if (!res.ok || data.error) {
+          this.state = 'failed';
+          this.errorMsg = data.error || 'Generation failed.';
+          return;
+        }
+
+        this.song = data;
+
+        if (data.status === 'SUCCESS') {
+          this.state = 'success';
+          return;
+        }
+
+        this.statusMsg = 'Generating with Suno…';
+        this.pollHandle = setInterval(() => this.pollStatus(data.id), 3000);
+      },
+
+      async pollStatus(songId) {
+        try {
+          const res = await fetch(`/generation/status/${songId}/`);
+          const data = await res.json();
+          if (data.status === 'SUCCESS') {
+            this.song = data;
+            this.state = 'success';
+            clearInterval(this.pollHandle);
+            this.pollHandle = null;
+          } else if (data.status === 'FAILED') {
+            this.state = 'failed';
+            this.errorMsg = 'Suno could not generate this song.';
+            clearInterval(this.pollHandle);
+            this.pollHandle = null;
+          }
+        } catch (err) {
+          console.error('poll failed', err);
+        }
+      },
+
+      listen() {
+        if (!this.song) return;
+        window.dispatchEvent(new CustomEvent('play-song', {
+          detail: {
+            id: this.song.id,
+            song_id: this.song.song_id,
+            title: this.song.title,
+            creator_name: this.song.creator_name,
+            audio_url: this.song.audio_url,
+            image_url: this.song.image_url,
+            duration_sec: this.song.duration_sec,
+          },
+        }));
+      },
+
+      reset() {
+        if (this.pollHandle) { clearInterval(this.pollHandle); this.pollHandle = null; }
+        this.state = 'idle';
+        this.song = null;
+        this.errorMsg = '';
+        this.statusMsg = '';
+      },
+
+      formatTime(sec) {
+        if (!sec) return '0:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+      },
+    };
+  }
+</script>
+{% endblock %}

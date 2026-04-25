@@ -1,7 +1,8 @@
 from django.contrib import admin
 from .models import (
     User, Library, Song, GenerationRequest,
-    ContentFilterResult, ShareLink, Favorite, DownloadRecord
+    ContentFilterResult, ShareLink, Favorite, DownloadRecord,
+    UserProfile,
 )
 
 
@@ -13,13 +14,15 @@ class UserAdmin(admin.ModelAdmin):
 
 @admin.register(Library)
 class LibraryAdmin(admin.ModelAdmin):
-    list_display = ('library_id', 'user')
+    list_display = ('library_id', 'name', 'user', 'created_at')
+    search_fields = ('name', 'user__display_name')
+    filter_horizontal = ('songs',)
 
 
 @admin.register(Song)
 class SongAdmin(admin.ModelAdmin):
-    list_display = ('title', 'user', 'status', 'format', 'duration_sec', 'created_at')
-    list_filter = ('status', 'format')
+    list_display = ('title', 'user', 'status', 'format', 'is_public', 'duration_sec', 'created_at')
+    list_filter = ('status', 'format', 'is_public')
     search_fields = ('title', 'user__display_name')
 
 
@@ -51,3 +54,9 @@ class FavoriteAdmin(admin.ModelAdmin):
 class DownloadRecordAdmin(admin.ModelAdmin):
     list_display = ('user', 'song', 'format', 'success', 'downloaded_at')
     list_filter = ('format', 'success')
+
+
+@admin.register(UserProfile)
+class UserProfileAdmin(admin.ModelAdmin):
+    list_display = ('user', 'role', 'created_at')
+    list_filter = ('role',)

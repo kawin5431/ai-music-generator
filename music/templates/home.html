@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}AI Music Generator — AI-Powered Music{% endblock %}
+
+{% block content %}
+<section class="gradient-hero">
+  <div class="max-w-5xl mx-auto px-6 pt-28 pb-24 text-center">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-600/10 border border-violet-500/20 text-violet-300 text-xs font-semibold mb-6">
+      <span class="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse"></span>
+      Powered by Suno AI
+    </div>
+    <h1 class="text-5xl md:text-7xl font-black tracking-tight leading-tight">
+      <span class="bg-clip-text text-transparent" style="background-image: linear-gradient(135deg, #ffffff, #c4b5fd, #7c3aed);">AI-Powered</span><br>
+      <span class="bg-clip-text text-transparent" style="background-image: linear-gradient(135deg, #7c3aed, #a855f7, #c084fc);">Music Generation</span>
+    </h1>
+    <p class="text-gray-400 text-lg mt-6 max-w-2xl mx-auto">
+      Describe the vibe, pick an occasion, and let AI compose it.
+      Share with the community or save it to your personal library.
+    </p>
+    <div class="mt-10 flex flex-wrap items-center justify-center gap-4">
+      <a href="/accounts/google/login/"
+         class="btn-primary px-6 py-3.5 rounded-xl text-white font-semibold flex items-center gap-3">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg>
+        Sign in with Google
+      </a>
+      <a href="/browse/" class="btn-ghost px-6 py-3.5 rounded-xl text-white/90 font-semibold">Explore the community</a>
+    </div>
+  </div>
+</section>
+
+<section class="max-w-5xl mx-auto px-6 pb-16">
+  <div class="grid md:grid-cols-3 gap-5">
+    <div class="card rounded-2xl p-6 transition-all">
+      <div class="w-10 h-10 rounded-xl btn-primary flex items-center justify-center mb-4">
+        <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20"><path d="M10 3a1 1 0 011 1v5.268l4.562 2.634a1 1 0 11-1 1.732L9 10.732V4a1 1 0 011-1z" /></svg>
+      </div>
+      <h3 class="font-bold text-lg">Generate</h3>
+      <p class="text-gray-400 text-sm mt-2">Describe the song you want — we'll turn it into audio with AI in seconds.</p>
+    </div>
+    <div class="card rounded-2xl p-6 transition-all">
+      <div class="w-10 h-10 rounded-xl btn-primary flex items-center justify-center mb-4">
+        <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM7.5 8a.75.75 0 000 1.5.75.75 0 000-1.5zm5 0a.75.75 0 000 1.5.75.75 0 000-1.5z"/></svg>
+      </div>
+      <h3 class="font-bold text-lg">Browse Community</h3>
+      <p class="text-gray-400 text-sm mt-2">Listen to public songs created by other users. Search by title.</p>
+    </div>
+    <div class="card rounded-2xl p-6 transition-all">
+      <div class="w-10 h-10 rounded-xl btn-primary flex items-center justify-center mb-4">
+        <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20"><path d="M3 3a1 1 0 011-1h12a1 1 0 011 1v14l-7-3-7 3V3z"/></svg>
+      </div>
+      <h3 class="font-bold text-lg">Save to Library</h3>
+      <p class="text-gray-400 text-sm mt-2">Organise your favourite tracks into named libraries you can manage anytime.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

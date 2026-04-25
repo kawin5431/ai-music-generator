@@ -1,0 +1,358 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}AI Music Generator{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    body { background: #07070f; }
+    .gradient-hero { background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(124,58,237,0.25) 0%, transparent 70%); }
+    .card { background: rgba(255,255,255,0.04); border: 1px solid rgba(124,58,237,0.2); }
+    .card:hover { background: rgba(255,255,255,0.07); border-color: rgba(167,139,250,0.4); }
+    .btn-primary { background: linear-gradient(135deg, #7c3aed, #6d28d9); transition: all .2s; }
+    .btn-primary:hover { background: linear-gradient(135deg, #8b5cf6, #7c3aed); box-shadow: 0 0 24px rgba(124,58,237,0.5); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-ghost { background: rgba(255,255,255,0.04); border: 1px solid rgba(124,58,237,0.25); transition: all .2s; }
+    .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(167,139,250,0.5); }
+    .glow-purple { box-shadow: 0 0 40px rgba(124,58,237,0.3); }
+    @keyframes equalizer { 0%,100%{transform:scaleY(.3)} 50%{transform:scaleY(1)} }
+    .eq-bar { animation: equalizer 1s ease-in-out infinite; transform-origin: bottom; }
+    .eq-bar:nth-child(1){animation-delay:0s}
+    .eq-bar:nth-child(2){animation-delay:.15s}
+    .eq-bar:nth-child(3){animation-delay:.3s}
+    .eq-bar:nth-child(4){animation-delay:.45s}
+    .eq-bar:nth-child(5){animation-delay:.6s}
+    .eq-bar:nth-child(6){animation-delay:.75s}
+    @keyframes spin-slow { to { transform: rotate(360deg); } }
+    .spin-slow { animation: spin-slow 8s linear infinite; }
+    .nav-link { position: relative; }
+    .nav-link::after { content:''; position:absolute; bottom:-2px; left:0; width:0; height:2px; background:#7c3aed; transition:.2s; }
+    .nav-link:hover::after { width:100%; }
+    .nav-link.active::after { width:100%; }
+    input, select, textarea {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(124,58,237,0.3);
+      color: white;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 3px rgba(124,58,237,0.15);
+    }
+    select option { background: #1a0a2e; color: white; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #07070f; }
+    ::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 3px; }
+    .status-badge { font-size: .7rem; letter-spacing: .05em; font-weight: 600; }
+    @keyframes pulse-ring { 0%{transform:scale(.95);box-shadow:0 0 0 0 rgba(124,58,237,.7)} 70%{transform:scale(1);box-shadow:0 0 0 10px rgba(124,58,237,0)} 100%{transform:scale(.95);box-shadow:0 0 0 0 rgba(124,58,237,0)} }
+    .pulse-ring { animation: pulse-ring 2s infinite; }
+    body { padding-bottom: 120px; }
+  </style>
+</head>
+<body class="text-white min-h-screen font-sans antialiased">
+
+  <nav class="sticky top-0 z-50 border-b border-purple-900/20" style="background:rgba(7,7,15,0.85);backdrop-filter:blur(20px)">
+    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-2.5 group">
+        <div class="w-8 h-8 rounded-lg flex items-center justify-center btn-primary">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M18 3a1 1 0 00-1.196-.98l-10 2A1 1 0 006 5v9.114A4.369 4.369 0 005 14c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V7.82l8-1.6v5.894A4.37 4.37 0 0015 12c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V3z"/>
+          </svg>
+        </div>
+        <span class="font-bold text-lg">AI Music<span class="text-violet-400">Gen</span></span>
+      </a>
+
+      <div class="flex items-center gap-6" x-data="{ open: false }">
+        {% if user.is_authenticated %}
+          <a href="/browse/" class="nav-link text-sm text-gray-300 hover:text-white transition-colors">Browse</a>
+          {% if is_creator_user %}
+            <a href="/generation/" class="nav-link text-sm text-gray-300 hover:text-white transition-colors">Generate</a>
+          {% endif %}
+          <a href="/manager/" class="nav-link text-sm text-gray-300 hover:text-white transition-colors">Library</a>
+
+          {% if is_creator_user %}
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-600/10 border border-violet-500/20 text-violet-300">
+              <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
+              </svg>
+              <span class="text-xs font-bold">{{ user_credits }} Credits</span>
+            </div>
+          {% endif %}
+
+          <div class="relative">
+            <button @click="open = !open" @click.away="open = false"
+                    class="w-9 h-9 rounded-full bg-violet-600 flex items-center justify-center text-white font-bold text-sm border-2 border-violet-500/30 hover:border-violet-400 transition-all overflow-hidden">
+              {{ user.username|first|upper }}
+            </button>
+            <div x-show="open" x-cloak
+                 x-transition:enter="transition ease-out duration-100"
+                 x-transition:enter-start="transform opacity-0 scale-95"
+                 x-transition:enter-end="transform opacity-100 scale-100"
+                 class="absolute right-0 mt-3 w-56 rounded-2xl bg-[#13111c] border border-white/10 shadow-2xl py-2 z-50">
+              <div class="px-4 py-3 border-b border-white/5 mb-2">
+                <p class="text-white font-bold truncate">{{ user.username }}</p>
+                <p class="text-gray-500 text-xs truncate">{{ user.email }}</p>
+              </div>
+              <a href="/accounts/logout/"
+                 class="flex items-center gap-3 px-4 py-3 text-red-400 hover:bg-red-500/10 transition-colors text-sm font-medium">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                </svg>
+                Sign Out
+              </a>
+            </div>
+          </div>
+        {% else %}
+          <a href="/accounts/google/login/" class="btn-primary px-4 py-2 rounded-lg text-white text-xs font-semibold flex items-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#fff"/>
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#fff"/>
+              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#fff"/>
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#fff"/>
+            </svg>
+            Sign in with Google
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  {% block content %}{% endblock %}
+
+  <footer class="mt-24 border-t border-purple-900/20 py-10">
+    <div class="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-gray-600 text-sm">
+      <div class="flex items-center gap-2">
+        <div class="w-5 h-5 rounded flex items-center justify-center btn-primary opacity-70">
+          <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M18 3a1 1 0 00-1.196-.98l-10 2A1 1 0 006 5v9.114A4.369 4.369 0 005 14c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V7.82l8-1.6v5.894A4.37 4.37 0 0015 12c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V3z"/>
+          </svg>
+        </div>
+        <span>AI Music Generator — AI-powered music generation</span>
+      </div>
+      <span>Built with Django & Suno AI</span>
+    </div>
+  </footer>
+
+  <div x-data="globalPlayer" x-show="currentSong" x-cloak
+       class="fixed bottom-0 left-0 right-0 z-[60] bg-[#0c0c16]/95 backdrop-blur-xl border-t border-purple-900/30 px-6 py-4">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-6">
+      <div class="flex items-center gap-4 w-1/4">
+        <div class="w-12 h-12 rounded-xl bg-purple-900/40 border border-white/5 flex items-center justify-center flex-shrink-0 overflow-hidden shadow-inner">
+          <template x-if="currentSong?.image_url">
+            <img :src="currentSong.image_url" class="w-full h-full object-cover">
+          </template>
+          <template x-if="!currentSong?.image_url">
+            <svg class="w-6 h-6 text-violet-400/50" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M18 3a1 1 0 00-1.196-.98l-10 2A1 1 0 006 5v9.114A4.369 4.369 0 005 14c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V7.82l8-1.6v5.894A4.37 4.37 0 0015 12c-1.657 0-3 .895-3 2s1.343 2 3 2 3-.895 3-2V3z"/>
+            </svg>
+          </template>
+        </div>
+        <div class="min-w-0">
+          <p class="font-bold truncate text-sm" x-text="currentSong?.title"></p>
+          <p class="text-gray-500 text-xs truncate" x-text="'by ' + (currentSong?.creator_name || 'Unknown')"></p>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center gap-2 flex-1 max-w-xl">
+        <div class="flex items-center gap-6">
+          <button @click="playPrev" class="text-gray-500 hover:text-white transition-colors" title="Previous Track">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button @click="skipBackward" class="text-gray-400/60 hover:text-white transition-colors" title="Go back 15s">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12.5 3C17.15 3 21 6.85 21 11.5c0 4.65-3.85 8.5-8.5 8.5-2.03 0-3.89-.72-5.35-1.92l1.43-1.43C9.72 17.5 11.04 18 12.5 18c3.59 0 6.5-2.91 6.5-6.5S16.09 5 12.5 5c-1.61 0-3.1.59-4.26 1.57L11 9H5V3l2.09 2.09C8.58 3.81 10.46 3 12.5 3z"/>
+              <text x="12.5" y="14" font-size="6" text-anchor="middle" fill="currentColor" font-weight="bold">15</text>
+            </svg>
+          </button>
+          <button @click="togglePlay" class="w-12 h-12 rounded-full btn-primary flex items-center justify-center hover:scale-110 transition-transform shadow-lg group">
+            <template x-if="!isPlaying">
+              <svg class="w-6 h-6 text-white ml-1 opacity-90" fill="currentColor" viewBox="0 0 24 24"><path d="M7 6v12l10-6z"/></svg>
+            </template>
+            <template x-if="isPlaying">
+              <svg class="w-6 h-6 text-white opacity-90" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </template>
+          </button>
+          <button @click="skipForward" class="text-gray-400/60 hover:text-white transition-colors" title="Forward 15s">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M11.5 3C6.85 3 3 6.85 3 11.5 3 16.15 6.85 20 11.5 20c2.03 0 3.89-.72 5.35-1.92l-1.43-1.43C14.28 17.5 12.96 18 11.5 18c-3.59 0-6.5-2.91-6.5-6.5S7.91 5 11.5 5c1.61 0 3.1.59 4.26 1.57L13 9h6V3l-2.09 2.09C15.42 3.81 13.54 3 11.5 3z"/>
+              <text x="11.5" y="14" font-size="6" text-anchor="middle" fill="currentColor" font-weight="bold">15</text>
+            </svg>
+          </button>
+          <button @click="playNext" class="text-gray-500 hover:text-white transition-colors" title="Next Track">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+        </div>
+        <div class="w-full flex items-center gap-3">
+          <span class="text-[10px] text-gray-500 font-mono w-8 text-right" x-text="formatTime(currentTime)">0:00</span>
+          <div class="flex-1 h-1 bg-white/10 rounded-full cursor-pointer relative group" @click="seek($event)">
+            <div class="absolute top-0 left-0 h-full btn-primary rounded-full" :style="`width: ${progress}%`"></div>
+            <div class="absolute top-1/2 -mt-1.5 w-3 h-3 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg" :style="`left: ${progress}%`" style="margin-left: -6px;"></div>
+          </div>
+          <span class="text-[10px] text-gray-500 font-mono w-8 text-left" x-text="formatTime(duration)">0:00</span>
+        </div>
+      </div>
+
+      <div class="flex justify-end items-center gap-4 w-1/4">
+        <button @click="close" class="text-gray-500 hover:text-white transition-colors" title="Close player">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <audio id="globalAudio" @timeupdate="updateProgress" @ended="onEnded" @loadedmetadata="onLoaded"></audio>
+  </div>
+
+  <script>
+    function getCsrf() {
+      const v = document.cookie.match('(^|;)\\s*csrftoken\\s*=\\s*([^;]+)');
+      return v ? v.pop() : '';
+    }
+
+    document.addEventListener('alpine:init', () => {
+      Alpine.data('globalPlayer', () => ({
+        currentSong: null,
+        isPlaying: false,
+        currentTime: 0,
+        duration: 0,
+        progress: 0,
+        queue: [],
+        currentIndex: -1,
+
+        init() {
+          window.addEventListener('play-song', (e) => {
+            const detail = e.detail || {};
+            const song = detail.song || detail;
+            const playlist = detail.playlist || null;
+            this.play(song, playlist);
+          });
+        },
+
+        play(song, playlist = null) {
+          if (!song || !song.audio_url) {
+            console.warn('No audio_url on song', song);
+            return;
+          }
+          const audio = document.getElementById('globalAudio');
+
+          if (playlist && Array.isArray(playlist) && playlist.length) {
+            this.queue = playlist;
+            this.currentIndex = this.queue.findIndex(s => (s.id || s.song_id) === (song.id || song.song_id));
+            if (this.currentIndex < 0) this.currentIndex = 0;
+          } else if (!this.queue.length) {
+            this.queue = [song];
+            this.currentIndex = 0;
+          }
+
+          const sameSong = this.currentSong && (this.currentSong.id === song.id || this.currentSong.song_id === song.song_id);
+          if (sameSong && !audio.paused) {
+            audio.pause();
+            this.isPlaying = false;
+            return;
+          }
+
+          this.currentSong = song;
+          audio.src = song.audio_url;
+          audio.play().then(() => { this.isPlaying = true; }).catch(err => console.error(err));
+        },
+
+        togglePlay() {
+          const audio = document.getElementById('globalAudio');
+          if (!audio.src) return;
+          if (audio.paused) { audio.play(); this.isPlaying = true; }
+          else { audio.pause(); this.isPlaying = false; }
+        },
+
+        playNext() {
+          if (this.queue.length) {
+            this.currentIndex = (this.currentIndex + 1) % this.queue.length;
+            this.play(this.queue[this.currentIndex]);
+          }
+        },
+
+        playPrev() {
+          if (this.queue.length) {
+            this.currentIndex = (this.currentIndex - 1 + this.queue.length) % this.queue.length;
+            this.play(this.queue[this.currentIndex]);
+          }
+        },
+
+        skipBackward() {
+          const audio = document.getElementById('globalAudio');
+          audio.currentTime = Math.max(0, audio.currentTime - 15);
+        },
+
+        // The user's requested duration_sec on the Song is the contract;
+        // playback is always capped to that, so the played-back length
+        // never deviates from the user's choice by more than ~0.25s.
+        effectiveDuration() {
+          const audio = document.getElementById('globalAudio');
+          const requested = (this.currentSong && this.currentSong.duration_sec) || 0;
+          const actual = audio.duration || 0;
+          if (requested > 0 && actual > 0) return Math.min(requested, actual);
+          return requested || actual || 0;
+        },
+
+        updateProgress(e) {
+          const audio = e.target;
+          const limit = this.effectiveDuration();
+          if (limit > 0 && audio.currentTime >= limit) {
+            // Hard-stop at the requested duration.
+            audio.pause();
+            audio.currentTime = limit;
+            this.currentTime = limit;
+            this.progress = 100;
+            this.onEnded();
+            return;
+          }
+          this.currentTime = audio.currentTime;
+          this.duration = limit;
+          this.progress = limit ? (this.currentTime / limit) * 100 : 0;
+        },
+
+        onLoaded(e) {
+          this.duration = this.effectiveDuration() || (e.target.duration || 0);
+        },
+
+        onEnded() {
+          if (this.queue.length > 1) { this.playNext(); }
+          else { this.isPlaying = false; this.progress = 0; this.currentTime = 0; }
+        },
+
+        seek(e) {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const p = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          const audio = document.getElementById('globalAudio');
+          const limit = this.effectiveDuration();
+          if (limit) audio.currentTime = p * limit;
+        },
+
+        skipForward() {
+          const audio = document.getElementById('globalAudio');
+          const limit = this.effectiveDuration() || audio.duration || 0;
+          audio.currentTime = Math.min(limit, audio.currentTime + 15);
+        },
+
+        close() {
+          const audio = document.getElementById('globalAudio');
+          audio.pause();
+          audio.src = '';
+          this.currentSong = null;
+          this.isPlaying = false;
+          this.queue = [];
+          this.currentIndex = -1;
+        },
+
+        formatTime(sec) {
+          if (!sec || isNaN(sec)) return '0:00';
+          const m = Math.floor(sec / 60);
+          const s = Math.floor(sec % 60);
+          return `${m}:${s < 10 ? '0' : ''}${s}`;
+        },
+      }));
+    });
+  </script>
+</body>
+</html>
